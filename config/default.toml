@@ -1,0 +1,41 @@
+[world]
+width = 256
+height = 256
+seed = 42
+chunk_size = 16
+
+[simulation]
+initial_avatars = 800
+tick_rate_ms = 50
+save_interval = 1200
+log_interval = 500
+
+[lod]
+full_radius = 32
+full_percent = 20
+abstract_percent = 60
+frozen_percent = 20
+full_update_every = 1
+abstract_update_every = 10
+frozen_update_every = 100
+
+[seasons]
+ticks_per_season = 100800
+
+[resources]
+food_regen_rate = 0.01
+water_regen_rate = 0.02
+wood_regen_rate = 0.005
+mineral_regen_rate = 0.001
+
+[api]
+port = 8080
+ws_max_connections = 10
+rate_limit_per_minute = 60
+
+[auth]
+jwt_secret = "change-this-secret-in-production"
+jwt_expiry_hours = 24
+
+[persistence]
+db_path = "sim.db"

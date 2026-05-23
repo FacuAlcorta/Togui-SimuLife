@@ -1,0 +1,50 @@
+[package]
+name = "sim-server"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "sim-server"
+path = "src/main.rs"
+
+[dependencies]
+# ECS
+hecs = "0.10"
+
+# Async runtime
+tokio = { version = "1", features = ["full"] }
+
+# Web framework + WebSocket
+axum = { version = "0.7", features = ["ws"] }
+tower = "0.4"
+tower-http = { version = "0.5", features = ["cors"] }
+tower-governor = "0.3"
+
+# Serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+
+# Noise generation (world)
+noise = "0.9"
+
+# Persistence
+rusqlite = { version = "0.31", features = ["bundled"] }
+
+# Random
+rand = "0.8"
+
+# Logging
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# Auth (JWT)
+jsonwebtoken = "9"
+
+# Time
+chrono = { version = "0.4", features = ["serde"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

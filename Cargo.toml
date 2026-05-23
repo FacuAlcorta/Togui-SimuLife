@@ -1,0 +1,3 @@
+[workspace]
+members = ["sim-server"]
+resolver = "2"
