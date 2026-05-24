@@ -1,0 +1,14 @@
+C:\Users\Facundo\Desktop\claude\Toguis\Togui-SimuLife\target\release\deps\serde-36dd81a2cbe0aab4.d: C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.228\src\lib.rs C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.228\src\integer128.rs C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.228\src\private\mod.rs C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.228\src\private\de.rs C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.228\src\private\ser.rs C:\Users\Facundo\Desktop\claude\Toguis\Togui-SimuLife\target\release\build\serde-f9acb8dec40aa5cf\out/private.rs
+
+C:\Users\Facundo\Desktop\claude\Toguis\Togui-SimuLife\target\release\deps\libserde-36dd81a2cbe0aab4.rlib: C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.228\src\lib.rs C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.228\src\integer128.rs C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.228\src\private\mod.rs C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.228\src\private\de.rs C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.228\src\private\ser.rs C:\Users\Facundo\Desktop\claude\Toguis\Togui-SimuLife\target\release\build\serde-f9acb8dec40aa5cf\out/private.rs
+
+C:\Users\Facundo\Desktop\claude\Toguis\Togui-SimuLife\target\release\deps\libserde-36dd81a2cbe0aab4.rmeta: C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.228\src\lib.rs C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.228\src\integer128.rs C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.228\src\private\mod.rs C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.228\src\private\de.rs C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.228\src\private\ser.rs C:\Users\Facundo\Desktop\claude\Toguis\Togui-SimuLife\target\release\build\serde-f9acb8dec40aa5cf\out/private.rs
+
+C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.228\src\lib.rs:
+C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.228\src\integer128.rs:
+C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.228\src\private\mod.rs:
+C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.228\src\private\de.rs:
+C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.228\src\private\ser.rs:
+C:\Users\Facundo\Desktop\claude\Toguis\Togui-SimuLife\target\release\build\serde-f9acb8dec40aa5cf\out/private.rs:
+
+# env-dep:OUT_DIR=C:\\Users\\Facundo\\Desktop\\claude\\Toguis\\Togui-SimuLife\\target\\release\\build\\serde-f9acb8dec40aa5cf\\out

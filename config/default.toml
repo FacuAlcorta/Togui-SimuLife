@@ -39,3 +39,7 @@ jwt_expiry_hours = 24
 
 [persistence]
 db_path = "sim.db"
+
+[lore]
+enabled = true
+vault_path = "obsidian-vault"

@@ -4,12 +4,14 @@ mod world;
 mod systems;
 mod persistence;
 mod net;
+mod lore;
 
 use std::sync::Arc;
 use tokio::sync::{RwLock, broadcast};
 use tracing::info;
 use rand::Rng;
 use rand::SeedableRng;
+use base64::{Engine as _, engine::general_purpose};
 
 use crate::core::config::Config;
 use crate::core::events::{EventBus, EventKind};
@@ -18,7 +20,6 @@ use crate::entities::factory::AvatarFactory;
 use crate::net::api::{ApiState, WorldSnapshot, AvatarSummary, GroupSummary, EventSummary};
 use crate::persistence::db::Database;
 use crate::world::climate::ClimateState;
-use crate::world::generator::WorldMap;
 use crate::systems::groups::GroupSystem;
 use crate::systems::conflict::ConflictSystem;
 use crate::systems::memory::MemorySystem;
@@ -52,6 +53,22 @@ async fn main() -> anyhow::Result<()> {
     }
     info!("Spawned {} avatars", cfg.simulation.initial_avatars);
 
+    // Lore writer (Obsidian vault)
+    let mut lore_writer = if cfg.lore.enabled {
+        match lore::LoreWriter::new(&cfg.lore.vault_path) {
+            Ok(w) => {
+                info!("Lore writer active → {}", cfg.lore.vault_path);
+                Some(w)
+            }
+            Err(e) => {
+                tracing::warn!("Could not init lore writer: {e}");
+                None
+            }
+        }
+    } else {
+        None
+    };
+
     // Systems
     let mut climate       = ClimateState::new(cfg.seasons.ticks_per_season);
     let mut bus           = EventBus::new(500);
@@ -66,9 +83,12 @@ async fn main() -> anyhow::Result<()> {
     let world_snapshot = Arc::new(RwLock::new(WorldSnapshot::default()));
     let (event_tx, _)  = broadcast::channel::<crate::core::events::SimEvent>(256);
 
+    let world_map_response = Arc::new(build_world_map_response(&ecs, &cfg.world));
+
     let api_state = ApiState {
         world_state: world_snapshot.clone(),
         event_tx: event_tx.clone(),
+        world_map: world_map_response,
     };
 
     // Start API server
@@ -134,6 +154,12 @@ async fn main() -> anyhow::Result<()> {
             let _ = event_tx.send(event.clone());
         }
 
+        // 14b. Lore writer — process significant events into Obsidian vault
+        if let Some(ref mut lw) = lore_writer {
+            let year = tick as f64 / 8_640.0;
+            lw.process(&events, &group_sys, year, climate.season.name());
+        }
+
         // 15. Persist important events
         for event in &events {
             match event.kind {
@@ -157,7 +183,9 @@ async fn main() -> anyhow::Result<()> {
             let alive  = count_alive(&ecs);
             let groups = group_sys.groups.len();
             let _      = db.save_snapshot(tick, alive, groups, climate.season.name());
-
+        }
+        // Update API snapshot every 10 ticks for real-time dashboard
+        if tick % 10 == 0 {
             let snapshot = build_snapshot(&ecs, &climate, &group_sys, tick, &events);
             *world_snapshot.write().await = snapshot;
         }
@@ -179,6 +207,33 @@ async fn main() -> anyhow::Result<()> {
         if elapsed < tick_duration {
             tokio::time::sleep(tick_duration - elapsed).await;
         }
+    }
+}
+
+fn build_world_map_response(ecs: &hecs::World, cfg: &crate::core::config::WorldConfig) -> net::api::WorldMapResponse {
+    use crate::entities::components::{TileData, Biome};
+
+    let total = (cfg.width * cfg.height) as usize;
+    let mut biomes_raw = vec![0u8; total];
+    let mut elevations_raw = vec![0u8; total];
+
+    for (_, (pos, tile)) in ecs.query::<(&crate::entities::components::Position, &TileData)>().iter() {
+        let idx = (pos.y as usize) * (cfg.width as usize) + (pos.x as usize);
+        biomes_raw[idx] = match tile.biome {
+            Biome::Mountain => 0,
+            Biome::Forest   => 1,
+            Biome::River    => 2,
+            Biome::Plains   => 3,
+            Biome::Desert   => 4,
+        };
+        elevations_raw[idx] = (tile.elevation * 255.0) as u8;
+    }
+
+    net::api::WorldMapResponse {
+        width: cfg.width,
+        height: cfg.height,
+        biomes: general_purpose::STANDARD.encode(&biomes_raw),
+        elevations: general_purpose::STANDARD.encode(&elevations_raw),
     }
 }
 

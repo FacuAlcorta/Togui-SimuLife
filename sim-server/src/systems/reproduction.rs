@@ -152,8 +152,8 @@ impl ReproductionSystem {
         };
 
         let pos = ecs.get::<&Position>(mother_e).map(|p| *p).unwrap_or(Position { x: 0, y: 0 });
-        let p1 = ecs.get::<&Personality>(mother_e).map(|p| p.clone());
-        let p2 = ecs.get::<&Personality>(father_e).map(|p| p.clone());
+        let p1 = ecs.get::<&Personality>(mother_e).ok().map(|p| (*p).clone());
+        let p2 = ecs.get::<&Personality>(father_e).ok().map(|p| (*p).clone());
 
         let (Some(p1), Some(p2)) = (p1, p2) else { return; };
 
@@ -185,6 +185,8 @@ impl ReproductionSystem {
                 "mother": mother_raw,
                 "father": father_raw,
                 "generation": generation,
+                "x": pos.x,
+                "y": pos.y,
             }),
         ));
     }

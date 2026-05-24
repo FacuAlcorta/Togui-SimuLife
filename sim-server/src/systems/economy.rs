@@ -32,7 +32,7 @@ fn crafting(ecs: &mut World, bus: &mut EventBus, tick: u64) {
     let entities: Vec<hecs::Entity> = ecs
         .query::<(&Identity, &Skills, &LodComponent)>()
         .iter()
-        .filter_map(|(e, (id, skills, lod))| {
+        .filter_map(|(e, (id, _skills, lod))| {
             if id.life_stage == LifeStage::Dead
                 || id.life_stage == LifeStage::Infant
                 || id.life_stage == LifeStage::Child
@@ -168,9 +168,9 @@ fn execute_trade(ecs: &mut World, bus: &mut EventBus, a: hecs::Entity, b: hecs::
 
 fn group_pooling(
     ecs: &mut World,
-    bus: &mut EventBus,
+    _bus: &mut EventBus,
     group_sys: &mut GroupSystem,
-    tick: u64,
+    _tick: u64,
 ) {
     for gd in group_sys.groups.values_mut() {
         if gd.members.is_empty() { continue; }

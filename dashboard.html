@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>SimuLife Dashboard</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0d1117; color: #e6edf3; font-family: 'Segoe UI', monospace; font-size: 13px; }
+
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    background: #161b22; border-bottom: 1px solid #30363d;
+    padding: 10px 20px;
+  }
+  header h1 { font-size: 18px; color: #58a6ff; letter-spacing: 2px; }
+  #status-bar { display: flex; gap: 20px; }
+  .stat-chip {
+    background: #21262d; border: 1px solid #30363d; border-radius: 6px;
+    padding: 4px 12px; font-size: 12px; color: #8b949e;
+  }
+  .stat-chip span { color: #e6edf3; font-weight: bold; }
+  #conn-dot { width: 8px; height: 8px; border-radius: 50%; background: #3fb950; display: inline-block; margin-right: 6px; }
+  #conn-dot.disconnected { background: #f85149; }
+  #conn-dot.loading { background: #e3b341; }
+
+  main { display: flex; height: calc(100vh - 49px); overflow: hidden; }
+
+  /* MAP */
+  #map-panel {
+    flex: 0 0 auto;
+    display: flex; flex-direction: column;
+    border-right: 1px solid #30363d;
+    padding: 10px;
+    gap: 8px;
+  }
+  #map-title { font-size: 11px; color: #8b949e; text-transform: uppercase; letter-spacing: 1px; }
+  #map-wrap { position: relative; }
+  canvas { image-rendering: pixelated; border-radius: 4px; }
+  canvas#terrain-canvas {
+    border: 1px solid #30363d;
+    display: block;
+  }
+  canvas#avatar-canvas {
+    position: absolute; top: 1px; left: 1px;
+    pointer-events: none;
+  }
+  #map-overlay {
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    cursor: crosshair;
+  }
+  #map-legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 11px; color: #8b949e; }
+  .legend-item { display: flex; align-items: center; gap: 4px; }
+  .legend-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .legend-sq  { width: 9px; height: 9px; display: inline-block; }
+
+  /* SIDE PANEL */
+  #side-panel {
+    flex: 1 1 auto;
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .panel-section {
+    border-bottom: 1px solid #30363d;
+    padding: 10px 16px;
+    overflow-y: auto;
+  }
+  .panel-section h2 {
+    font-size: 11px; color: #8b949e; text-transform: uppercase;
+    letter-spacing: 1px; margin-bottom: 8px;
+  }
+
+  /* STATS GRID */
+  #stats-section { flex: 0 0 auto; }
+  #stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .stat-card {
+    background: #161b22; border: 1px solid #30363d; border-radius: 6px;
+    padding: 8px 10px; text-align: center;
+  }
+  .stat-card .val { font-size: 22px; font-weight: bold; color: #58a6ff; }
+  .stat-card .lbl { font-size: 10px; color: #8b949e; margin-top: 2px; }
+
+  /* ACTIONS BAR */
+  #actions-section { flex: 0 0 auto; }
+  #action-bars { display: flex; flex-direction: column; gap: 4px; }
+  .action-row { display: flex; align-items: center; gap: 8px; }
+  .action-name { width: 90px; color: #8b949e; font-size: 11px; text-align: right; }
+  .action-bar-bg { flex: 1; background: #21262d; border-radius: 3px; height: 14px; overflow: hidden; }
+  .action-bar-fill { height: 100%; border-radius: 3px; transition: width 0.4s ease; }
+  .action-count { width: 40px; font-size: 11px; color: #8b949e; }
+
+  /* GROUPS */
+  #groups-section { flex: 1 1 auto; overflow-y: auto; }
+  #groups-list { display: flex; flex-direction: column; gap: 4px; }
+  .group-card {
+    background: #161b22; border: 1px solid #30363d; border-radius: 5px;
+    padding: 6px 10px; display: flex; align-items: center; gap: 8px;
+  }
+  .group-card.at-war { border-color: #f85149; }
+  .group-color { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .group-name { flex: 1; font-size: 12px; }
+  .group-size { color: #8b949e; font-size: 11px; }
+  .group-tags { display: flex; gap: 4px; flex-wrap: wrap; }
+  .tag { background: #21262d; border-radius: 3px; padding: 1px 5px; font-size: 10px; color: #58a6ff; }
+  .tag.war   { color: #f85149; background: #2d1b1b; }
+  .tag.heal  { color: #3fb950; background: #1b2d1b; }
+  .tag.trade { color: #e3b341; background: #2d251b; }
+
+  /* EVENTS */
+  #events-section { flex: 0 0 140px; overflow-y: auto; }
+  #events-list { display: flex; flex-direction: column; gap: 3px; }
+  .event-row {
+    display: flex; gap: 8px; align-items: baseline;
+    font-size: 11px; padding: 2px 0; border-bottom: 1px solid #21262d;
+  }
+  .event-tick { color: #8b949e; width: 60px; flex-shrink: 0; }
+  .event-kind { font-weight: bold; }
+  .event-kind.AvatarDied   { color: #f85149; }
+  .event-kind.ChildBorn    { color: #3fb950; }
+  .event-kind.ConflictStarted, .event-kind.AvatarKilled { color: #ff7b72; }
+  .event-kind.RelationshipFormed { color: #79c0ff; }
+  .event-kind.RumorSpread  { color: #e3b341; }
+  .event-kind.ResourceConsumed { color: #6e7681; }
+  .event-kind.GroupFormed  { color: #d2a8ff; }
+  .event-data { color: #6e7681; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* TOOLTIP */
+  #tooltip {
+    position: fixed; background: #161b22; border: 1px solid #58a6ff;
+    border-radius: 6px; padding: 8px 12px; font-size: 11px;
+    pointer-events: none; display: none; z-index: 100; max-width: 220px;
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>&#127758; SimuLife</h1>
+  <div id="status-bar">
+    <div class="stat-chip">Tick: <span id="hdr-tick">—</span></div>
+    <div class="stat-chip">Año: <span id="hdr-year">—</span></div>
+    <div class="stat-chip">Estación: <span id="hdr-season">—</span></div>
+    <div class="stat-chip"><span id="conn-dot" class="loading"></span><span id="conn-txt">Cargando mapa...</span></div>
+  </div>
+</header>
+
+<main>
+  <div id="map-panel">
+    <div id="map-title">Mapa del Mundo — 256×256</div>
+    <div id="map-wrap">
+      <canvas id="terrain-canvas" width="512" height="512"></canvas>
+      <canvas id="avatar-canvas"  width="510" height="510"></canvas>
+      <div id="map-overlay"></div>
+    </div>
+    <div id="map-legend">
+      <span class="legend-item"><span class="legend-sq" style="background:#4a7c55"></span> Llanura</span>
+      <span class="legend-item"><span class="legend-sq" style="background:#1e4d2b"></span> Bosque</span>
+      <span class="legend-item"><span class="legend-sq" style="background:#2d5fa8"></span> Río</span>
+      <span class="legend-item"><span class="legend-sq" style="background:#7a7a8c"></span> Montaña</span>
+      <span class="legend-item"><span class="legend-sq" style="background:#c9a84c"></span> Desierto</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#f85149"></span> Huyendo</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#3fb950"></span> Socializando</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#e3b341"></span> Recurso</span>
+      <span class="legend-item"><span class="legend-dot" style="background:white"></span> Idle</span>
+    </div>
+  </div>
+
+  <div id="side-panel">
+    <div class="panel-section" id="stats-section">
+      <h2>Estado Global</h2>
+      <div id="stats-grid">
+        <div class="stat-card"><div class="val" id="stat-pop">—</div><div class="lbl">Población</div></div>
+        <div class="stat-card"><div class="val" id="stat-groups">—</div><div class="lbl">Grupos</div></div>
+        <div class="stat-card"><div class="val" id="stat-hp">—</div><div class="lbl">HP Promedio</div></div>
+        <div class="stat-card"><div class="val" id="stat-stress">—</div><div class="lbl">Estrés Prom.</div></div>
+      </div>
+    </div>
+
+    <div class="panel-section" id="actions-section">
+      <h2>Acciones en curso</h2>
+      <div id="action-bars"></div>
+    </div>
+
+    <div class="panel-section" id="groups-section">
+      <h2>Grupos (<span id="groups-count">0</span>)</h2>
+      <div id="groups-list"></div>
+    </div>
+
+    <div class="panel-section" id="events-section">
+      <h2>Eventos Recientes</h2>
+      <div id="events-list"></div>
+    </div>
+  </div>
+</main>
+
+<div id="tooltip"></div>
+
+<script>
+const API         = 'http://localhost:8080';
+const WORLD_W     = 256;
+const WORLD_H     = 256;
+const CANVAS_SIZE = 512;
+const SCALE       = CANVAS_SIZE / WORLD_W;  // 2px per tile
+
+const terrainCanvas = document.getElementById('terrain-canvas');
+const avatarCanvas  = document.getElementById('avatar-canvas');
+const tCtx = terrainCanvas.getContext('2d');
+const aCtx = avatarCanvas.getContext('2d');
+const overlay = document.getElementById('map-overlay');
+const tooltip = document.getElementById('tooltip');
+
+// ── BIOME COLORS (base RGB, will be modulated by elevation) ──────────────────
+// 0=Mountain, 1=Forest, 2=River, 3=Plains, 4=Desert
+const BIOME_BASE = [
+  [120, 125, 140],  // Mountain — blue-grey
+  [ 30,  80,  40],  // Forest   — dark green
+  [ 45, 100, 180],  // River    — blue
+  [ 74, 124,  85],  // Plains   — green
+  [200, 168,  76],  // Desert   — sand
+];
+
+// ── TERRAIN RENDERING ─────────────────────────────────────────────────────────
+let terrainReady = false;
+
+function base64ToU8(b64) {
+  const bin = atob(b64);
+  const arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return arr;
+}
+
+async function loadTerrain() {
+  const res = await fetch(`${API}/api/world`);
+  const data = await res.json();
+  const biomes     = base64ToU8(data.biomes);
+  const elevations = base64ToU8(data.elevations);
+
+  const img = tCtx.createImageData(WORLD_W, WORLD_H);
+  for (let i = 0; i < WORLD_W * WORLD_H; i++) {
+    const b    = biomes[i];
+    const elev = elevations[i] / 255;
+    // Shade: valleys darker, peaks lighter within each biome
+    const shade = 0.65 + 0.55 * elev;
+    const [r, g, bl] = BIOME_BASE[b] || BIOME_BASE[3];
+    img.data[i*4+0] = Math.min(255, r * shade);
+    img.data[i*4+1] = Math.min(255, g * shade);
+    img.data[i*4+2] = Math.min(255, bl * shade);
+    img.data[i*4+3] = 255;
+  }
+
+  // Draw at 1:1 then scale to canvas size via CSS / drawImage
+  const offscreen = new OffscreenCanvas(WORLD_W, WORLD_H);
+  const offCtx = offscreen.getContext('2d');
+  offCtx.putImageData(img, 0, 0);
+
+  tCtx.imageSmoothingEnabled = false;
+  tCtx.drawImage(offscreen, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+  terrainReady = true;
+  document.getElementById('conn-dot').className = '';
+  document.getElementById('conn-txt').textContent = 'Conectado';
+}
+
+// ── AVATAR RENDERING ──────────────────────────────────────────────────────────
+const GROUP_COLORS = [
+  '#ffffff','#58a6ff','#3fb950','#e3b341','#d2a8ff',
+  '#ff7b72','#79c0ff','#56d364','#f0883e','#ffa657',
+];
+const groupColorMap = {};
+function getGroupColor(id) {
+  if (!groupColorMap[id]) {
+    groupColorMap[id] = GROUP_COLORS[Object.keys(groupColorMap).length % GROUP_COLORS.length];
+  }
+  return groupColorMap[id];
+}
+
+let avatarData = [];
+
+function drawAvatars(avatars) {
+  avatars.forEach(a => {
+    const cx = (a.x + 0.5) * SCALE;
+    const cy = (a.y + 0.5) * SCALE;
+    const action = a.action || 'idle';
+    let color;
+    if      (action === 'flee')                              color = '#f85149';
+    else if (action === 'socialize')                         color = '#3fb950';
+    else if (action === 'seek_water' || action === 'forage') color = '#e3b341';
+    else if (a.group_id)                                     color = getGroupColor(a.group_id);
+    else                                                     color = 'rgba(255,255,255,0.7)';
+
+    aCtx.beginPath();
+    aCtx.arc(cx, cy, 1.6, 0, Math.PI * 2);
+    aCtx.fillStyle = color;
+    aCtx.fill();
+  });
+}
+
+// ── ANIMATIONS ────────────────────────────────────────────────────────────────
+// type: 'birth' | 'death' | 'kill'
+let animations = [];
+
+function spawnAnimation(x, y, type) {
+  animations.push({ x, y, type, startTime: performance.now() });
+}
+
+const ANIM_DURATION = { birth: 1800, death: 1400, kill: 1200 };
+
+function drawAnimations(now) {
+  animations = animations.filter(anim => {
+    const dur      = ANIM_DURATION[anim.type] || 1500;
+    const elapsed  = now - anim.startTime;
+    if (elapsed >= dur) return false;
+
+    const progress = elapsed / dur;
+    const alpha    = 1 - progress;
+    const cx       = (anim.x + 0.5) * SCALE;
+    const cy       = (anim.y + 0.5) * SCALE;
+
+    if (anim.type === 'birth') {
+      // Green expanding ring + inner dot
+      const r = progress * 14;
+      aCtx.beginPath();
+      aCtx.arc(cx, cy, r, 0, Math.PI * 2);
+      aCtx.strokeStyle = `rgba(63,185,80,${alpha})`;
+      aCtx.lineWidth = 1.5;
+      aCtx.stroke();
+      // Inner glow at start
+      if (progress < 0.3) {
+        aCtx.beginPath();
+        aCtx.arc(cx, cy, 3 * (1 - progress / 0.3), 0, Math.PI * 2);
+        aCtx.fillStyle = `rgba(63,185,80,${alpha * 0.8})`;
+        aCtx.fill();
+      }
+
+    } else if (anim.type === 'death') {
+      // Red expanding ring — double ring for drama
+      const r1 = progress * 12;
+      const r2 = progress * 7;
+      aCtx.beginPath();
+      aCtx.arc(cx, cy, r1, 0, Math.PI * 2);
+      aCtx.strokeStyle = `rgba(248,81,73,${alpha})`;
+      aCtx.lineWidth = 1.5;
+      aCtx.stroke();
+      aCtx.beginPath();
+      aCtx.arc(cx, cy, r2, 0, Math.PI * 2);
+      aCtx.strokeStyle = `rgba(255,123,114,${alpha * 0.6})`;
+      aCtx.lineWidth = 1;
+      aCtx.stroke();
+
+    } else if (anim.type === 'kill') {
+      // Orange flash — filled circle shrinking
+      const r = (1 - progress) * 8;
+      aCtx.beginPath();
+      aCtx.arc(cx, cy, r, 0, Math.PI * 2);
+      aCtx.fillStyle = `rgba(240,136,62,${alpha * 0.7})`;
+      aCtx.fill();
+      // Cross/X marks
+      const s = 5 * (1 - progress * 0.5);
+      aCtx.strokeStyle = `rgba(255,80,60,${alpha})`;
+      aCtx.lineWidth = 1.5;
+      aCtx.beginPath();
+      aCtx.moveTo(cx - s, cy - s); aCtx.lineTo(cx + s, cy + s);
+      aCtx.moveTo(cx + s, cy - s); aCtx.lineTo(cx - s, cy + s);
+      aCtx.stroke();
+    }
+
+    return true;
+  });
+}
+
+// ── RAF DRAW LOOP ─────────────────────────────────────────────────────────────
+function renderFrame(now) {
+  aCtx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+  drawAvatars(avatarData);
+  if (animations.length > 0) drawAnimations(now);
+  requestAnimationFrame(renderFrame);
+}
+requestAnimationFrame(renderFrame);
+
+// ── TOOLTIP ───────────────────────────────────────────────────────────────────
+const BIOME_NAMES = ['Montaña', 'Bosque', 'Río', 'Llanura', 'Desierto'];
+let biomesCache = null;
+
+overlay.addEventListener('mousemove', (e) => {
+  const rect = overlay.getBoundingClientRect();
+  const mx = Math.floor((e.clientX - rect.left) / rect.width * WORLD_W);
+  const my = Math.floor((e.clientY - rect.top)  / rect.height * WORLD_H);
+
+  const nearby = avatarData.filter(a => Math.abs(a.x - mx) < 3 && Math.abs(a.y - my) < 3);
+  if (nearby.length > 0) {
+    const a = nearby[0];
+    const biomeStr = biomesCache ? BIOME_NAMES[biomesCache[my * WORLD_W + mx]] || '' : '';
+    tooltip.style.display = 'block';
+    tooltip.style.left = (e.clientX + 14) + 'px';
+    tooltip.style.top  = (e.clientY - 10) + 'px';
+    tooltip.innerHTML = `
+      <strong>${a.name}</strong><br>
+      Edad: ${a.age.toFixed(1)} &bull; ${a.stage} &bull; ${a.sex}<br>
+      HP: ${a.hp.toFixed(1)} &bull; Estrés: ${a.stress.toFixed(2)}<br>
+      Acción: <b>${a.action || 'idle'}</b><br>
+      ${a.dominant_belief ? 'Creencia: ' + a.dominant_belief + '<br>' : ''}
+      Terreno: ${biomeStr} (${mx},${my})
+    `;
+  } else if (biomesCache) {
+    const idx = my * WORLD_W + mx;
+    const biomeStr = BIOME_NAMES[biomesCache[idx]] || '';
+    tooltip.style.display = 'block';
+    tooltip.style.left = (e.clientX + 14) + 'px';
+    tooltip.style.top  = (e.clientY - 10) + 'px';
+    tooltip.innerHTML = `${biomeStr} (${mx},${my})`;
+  } else {
+    tooltip.style.display = 'none';
+  }
+});
+overlay.addEventListener('mouseleave', () => { tooltip.style.display = 'none'; });
+
+// ── SIDE PANELS ───────────────────────────────────────────────────────────────
+const ACTION_COLORS = {
+  idle: '#484f58', seek_water: '#58a6ff', forage: '#e3b341',
+  socialize: '#3fb950', flee: '#f85149', attack: '#ff7b72', rest: '#6e7681',
+};
+
+function updateActions(avatars) {
+  const counts = {};
+  avatars.forEach(a => { const k = a.action || 'idle'; counts[k] = (counts[k]||0)+1; });
+  const sorted = Object.entries(counts).sort((a,b) => b[1]-a[1]);
+  const total = avatars.length;
+  const container = document.getElementById('action-bars');
+  container.innerHTML = '';
+  sorted.slice(0, 8).forEach(([name, count]) => {
+    const pct   = (count / total * 100).toFixed(1);
+    const color = ACTION_COLORS[name] || '#8b949e';
+    const row   = document.createElement('div');
+    row.className = 'action-row';
+    row.innerHTML = `
+      <div class="action-name">${name}</div>
+      <div class="action-bar-bg"><div class="action-bar-fill" style="width:${pct}%;background:${color}"></div></div>
+      <div class="action-count">${count}</div>`;
+    container.appendChild(row);
+  });
+}
+
+function getTagClass(tag) {
+  if (tag.includes('war') || tag.includes('conflict')) return 'war';
+  if (tag.includes('heal')) return 'heal';
+  if (tag.includes('trade')) return 'trade';
+  return '';
+}
+
+function updateGroups(groups) {
+  document.getElementById('groups-count').textContent = groups.length;
+  const list = document.getElementById('groups-list');
+  list.innerHTML = '';
+  [...groups].sort((a,b) => b.size-a.size).forEach(g => {
+    const color = getGroupColor(g.id);
+    const atWar = g.at_war_with && g.at_war_with.length > 0;
+    const tags  = g.culture_tags.map(t => `<span class="tag ${getTagClass(t)}">${t}</span>`).join('');
+    const card  = document.createElement('div');
+    card.className = 'group-card' + (atWar ? ' at-war' : '');
+    card.innerHTML = `
+      <div class="group-color" style="background:${color}"></div>
+      <div class="group-name">${g.name}</div>
+      <div class="group-size">${g.size} mbr</div>
+      <div class="group-tags">${tags}${atWar ? '<span class="tag war">&#9876; guerra</span>' : ''}</div>`;
+    list.appendChild(card);
+  });
+}
+
+let seenEvents = new Set();
+function updateEvents(events) {
+  const list = document.getElementById('events-list');
+  const fresh = events.filter(e => !seenEvents.has(e.tick + e.kind + JSON.stringify(e.data)));
+  if (!fresh.length) return;
+  fresh.forEach(e => seenEvents.add(e.tick + e.kind + JSON.stringify(e.data)));
+
+  fresh.forEach(e => {
+    const d = e.data;
+    if (e.kind === 'ChildBorn' && d.x != null && d.y != null) {
+      spawnAnimation(d.x, d.y, 'birth');
+    } else if (e.kind === 'AvatarDied' && d.x != null && d.y != null) {
+      spawnAnimation(d.x, d.y, 'death');
+    } else if (e.kind === 'AvatarKilled' && d.x != null && d.y != null) {
+      spawnAnimation(d.x, d.y, 'kill');
+    }
+  });
+
+  [...fresh].reverse().forEach(e => {
+    const row = document.createElement('div');
+    row.className = 'event-row';
+    const dataStr = JSON.stringify(e.data).replace(/[{}"]/g, '').slice(0, 60);
+    const kindClass = e.kind.split('(')[0];
+    row.innerHTML = `
+      <div class="event-tick">T=${e.tick}</div>
+      <div class="event-kind ${kindClass}">${e.kind}</div>
+      <div class="event-data">${dataStr}</div>`;
+    list.insertBefore(row, list.firstChild);
+  });
+  while (list.children.length > 50) list.removeChild(list.lastChild);
+}
+
+// ── MAIN LOOP ─────────────────────────────────────────────────────────────────
+async function fetchAll() {
+  try {
+    const [stateRes, avatarsRes, groupsRes, eventsRes] = await Promise.all([
+      fetch(`${API}/api/state`),
+      fetch(`${API}/api/avatars`),
+      fetch(`${API}/api/groups`),
+      fetch(`${API}/api/events`),
+    ]);
+    if (!stateRes.ok) throw new Error('API error');
+
+    const state   = await stateRes.json();
+    const avatars = await avatarsRes.json();
+    const groups  = await groupsRes.json();
+    const events  = await eventsRes.json();
+
+    document.getElementById('hdr-tick').textContent   = state.tick.toLocaleString();
+    document.getElementById('hdr-year').textContent   = state.year.toFixed(2);
+    document.getElementById('hdr-season').textContent = state.season;
+
+    document.getElementById('stat-pop').textContent    = avatars.length;
+    document.getElementById('stat-groups').textContent = groups.length;
+    const avgHp     = (avatars.reduce((s,a) => s+a.hp,     0) / avatars.length).toFixed(1);
+    const avgStress = (avatars.reduce((s,a) => s+a.stress, 0) / avatars.length).toFixed(3);
+    document.getElementById('stat-hp').textContent     = avgHp;
+    document.getElementById('stat-stress').textContent = avgStress;
+
+    avatarData = avatars;
+
+    updateActions(avatars);
+    updateGroups(groups);
+    updateEvents(events);
+
+    if (terrainReady) {
+      document.getElementById('conn-dot').className = '';
+      document.getElementById('conn-txt').textContent = 'Conectado';
+    }
+  } catch (err) {
+    document.getElementById('conn-dot').className = 'disconnected';
+    document.getElementById('conn-txt').textContent = 'Sin conexión';
+  }
+}
+
+// Load terrain once, then start polling
+loadTerrain().then(() => {
+  // Also cache biomes for tooltip
+  fetch(`${API}/api/world`).then(r => r.json()).then(d => {
+    biomesCache = base64ToU8(d.biomes);
+  });
+  fetchAll();
+  setInterval(fetchAll, 2000);
+}).catch(() => {
+  document.getElementById('conn-dot').className = 'disconnected';
+  document.getElementById('conn-txt').textContent = 'Sin conexión';
+  fetchAll();
+  setInterval(fetchAll, 2000);
+});
+</script>
+</body>
+</html>

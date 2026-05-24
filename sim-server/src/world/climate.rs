@@ -59,7 +59,7 @@ impl ClimateState {
         }
     }
 
-    pub fn advance(&mut self, tick: u64) -> Option<Season> {
+    pub fn advance(&mut self, _tick: u64) -> Option<Season> {
         self.tick_in_season += 1;
 
         // Smooth temperature and rainfall based on season progress
@@ -91,6 +91,7 @@ impl ClimateState {
         None
     }
 
+    #[allow(dead_code)]
     pub fn year(&self, tick: u64) -> u64 {
         tick / (self.ticks_per_season * 4)
     }

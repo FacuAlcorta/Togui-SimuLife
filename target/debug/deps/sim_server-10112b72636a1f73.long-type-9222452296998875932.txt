@@ -1,0 +1,1 @@
+(Result<hecs::Ref<'_, components::Personality>, ComponentError>, Result<hecs::Ref<'_, components::Personality>, ComponentError>)

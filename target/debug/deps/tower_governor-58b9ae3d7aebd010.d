@@ -1,0 +1,9 @@
+C:\Users\Facundo\Desktop\claude\Toguis\Togui-SimuLife\target\debug\deps\tower_governor-58b9ae3d7aebd010.d: C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tower_governor-0.4.3\src\lib.rs C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tower_governor-0.4.3\src\errors.rs C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tower_governor-0.4.3\src\governor.rs C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tower_governor-0.4.3\src\key_extractor.rs C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tower_governor-0.4.3\src\../README.md
+
+C:\Users\Facundo\Desktop\claude\Toguis\Togui-SimuLife\target\debug\deps\libtower_governor-58b9ae3d7aebd010.rmeta: C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tower_governor-0.4.3\src\lib.rs C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tower_governor-0.4.3\src\errors.rs C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tower_governor-0.4.3\src\governor.rs C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tower_governor-0.4.3\src\key_extractor.rs C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tower_governor-0.4.3\src\../README.md
+
+C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tower_governor-0.4.3\src\lib.rs:
+C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tower_governor-0.4.3\src\errors.rs:
+C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tower_governor-0.4.3\src\governor.rs:
+C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tower_governor-0.4.3\src\key_extractor.rs:
+C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tower_governor-0.4.3\src\../README.md:

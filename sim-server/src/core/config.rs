@@ -1,3 +1,4 @@
+#![allow(dead_code)]
 use serde::Deserialize;
 
 #[derive(Debug, Deserialize, Clone)]
@@ -10,6 +11,7 @@ pub struct Config {
     pub api: ApiConfig,
     pub auth: AuthConfig,
     pub persistence: PersistenceConfig,
+    pub lore: LoreConfig,
 }
 
 #[derive(Debug, Deserialize, Clone)]
@@ -70,10 +72,16 @@ pub struct PersistenceConfig {
     pub db_path: String,
 }
 
+#[derive(Debug, Deserialize, Clone)]
+pub struct LoreConfig {
+    pub vault_path: String,
+    pub enabled: bool,
+}
+
 impl Config {
     pub fn load() -> anyhow::Result<Self> {
         let content = std::fs::read_to_string("config/default.toml")
-            .unwrap_or_else(|_| include_str!("../../config/default.toml").to_string());
+            .unwrap_or_else(|_| include_str!("../../../config/default.toml").to_string());
         let config: Config = toml::from_str(&content)?;
         Ok(config)
     }

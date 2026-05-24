@@ -70,13 +70,18 @@ pub fn run(ecs: &mut World, bus: &mut EventBus, tick: u64) {
         let name = ecs.get::<&Identity>(entity)
             .map(|id| id.name.clone())
             .unwrap_or_default();
+        let (px, py) = ecs.get::<&Position>(entity)
+            .map(|p| (p.x, p.y))
+            .unwrap_or((0, 0));
         bus.emit(SimEvent::new(
             EventKind::AvatarDied,
             tick,
             serde_json::json!({
                 "entity": format!("{:?}", entity),
                 "name": name,
-                "cause": cause
+                "cause": cause,
+                "x": px,
+                "y": py,
             }),
         ));
     }

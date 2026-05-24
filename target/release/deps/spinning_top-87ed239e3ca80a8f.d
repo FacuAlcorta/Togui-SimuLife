@@ -1,0 +1,10 @@
+C:\Users\Facundo\Desktop\claude\Toguis\Togui-SimuLife\target\release\deps\spinning_top-87ed239e3ca80a8f.d: C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\spinning_top-0.3.0\src\lib.rs C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\spinning_top-0.3.0\src\relax.rs C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\spinning_top-0.3.0\src\rw_spinlock.rs C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\spinning_top-0.3.0\src\spinlock.rs
+
+C:\Users\Facundo\Desktop\claude\Toguis\Togui-SimuLife\target\release\deps\libspinning_top-87ed239e3ca80a8f.rlib: C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\spinning_top-0.3.0\src\lib.rs C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\spinning_top-0.3.0\src\relax.rs C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\spinning_top-0.3.0\src\rw_spinlock.rs C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\spinning_top-0.3.0\src\spinlock.rs
+
+C:\Users\Facundo\Desktop\claude\Toguis\Togui-SimuLife\target\release\deps\libspinning_top-87ed239e3ca80a8f.rmeta: C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\spinning_top-0.3.0\src\lib.rs C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\spinning_top-0.3.0\src\relax.rs C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\spinning_top-0.3.0\src\rw_spinlock.rs C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\spinning_top-0.3.0\src\spinlock.rs
+
+C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\spinning_top-0.3.0\src\lib.rs:
+C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\spinning_top-0.3.0\src\relax.rs:
+C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\spinning_top-0.3.0\src\rw_spinlock.rs:
+C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\spinning_top-0.3.0\src\spinlock.rs:

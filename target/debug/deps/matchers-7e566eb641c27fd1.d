@@ -1,0 +1,7 @@
+C:\Users\Facundo\Desktop\claude\Toguis\Togui-SimuLife\target\debug\deps\matchers-7e566eb641c27fd1.d: C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\matchers-0.2.0\src\lib.rs
+
+C:\Users\Facundo\Desktop\claude\Toguis\Togui-SimuLife\target\debug\deps\libmatchers-7e566eb641c27fd1.rlib: C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\matchers-0.2.0\src\lib.rs
+
+C:\Users\Facundo\Desktop\claude\Toguis\Togui-SimuLife\target\debug\deps\libmatchers-7e566eb641c27fd1.rmeta: C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\matchers-0.2.0\src\lib.rs
+
+C:\Users\Facundo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\matchers-0.2.0\src\lib.rs:

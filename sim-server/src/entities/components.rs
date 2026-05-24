@@ -294,6 +294,7 @@ pub struct Needs {
 }
 
 impl Needs {
+    #[allow(dead_code)]
     pub fn most_urgent(&self) -> &'static str {
         let vals = [
             ("hunger", self.hunger),
@@ -451,6 +452,7 @@ impl Memory {
         }
     }
 
+    #[allow(dead_code)]
     pub fn reputation_of(&self, target_id: u64) -> f32 {
         let mut total = 0.0f32;
         for e in self.short_term.iter().chain(self.long_term.iter()) {

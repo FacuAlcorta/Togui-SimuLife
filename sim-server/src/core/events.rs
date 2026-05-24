@@ -1,6 +1,7 @@
 use std::collections::VecDeque;
 use serde::{Deserialize, Serialize};
 
+#[allow(dead_code)]
 pub type EntityId = hecs::Entity;
 
 /// All event types the simulation can emit.
@@ -97,7 +98,7 @@ impl EventBus {
         events
     }
 
-    /// Drain recent history for API broadcast.
+    #[allow(dead_code)]
     pub fn drain_for_broadcast(&mut self) -> Vec<SimEvent> {
         self.history.drain(..).collect()
     }

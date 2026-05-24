@@ -43,7 +43,7 @@ impl ConflictSystem {
         &mut self,
         ecs: &mut World,
         bus: &mut EventBus,
-        group_sys: &GroupSystem,
+        _group_sys: &GroupSystem,
         tick: u64,
     ) {
         let candidates: Vec<(hecs::Entity, Position, f32, u64)> = ecs
@@ -86,7 +86,7 @@ impl ConflictSystem {
         pos: Position,
         my_group: u64,
     ) -> Option<hecs::Entity> {
-        let mut candidates: Vec<hecs::Entity> = ecs
+        let candidates: Vec<hecs::Entity> = ecs
             .query::<(&Identity, &Position, &GroupMembership)>()
             .iter()
             .filter_map(|(e, (id, p, gm))| {
@@ -163,7 +163,7 @@ impl ConflictSystem {
             // Loot
             let items = {
                 let Ok(inv) = ecs.get::<&Inventory>(victim) else { return };
-                inv.clone()
+                (*inv).clone()
             };
             if let Ok(mut att_inv) = ecs.get::<&mut Inventory>(attacker) {
                 att_inv.food     += items.food;
@@ -175,15 +175,20 @@ impl ConflictSystem {
                 *inv = Inventory::new(0.0);
             }
 
+            let vic_pos = ecs.get::<&Position>(victim).map(|p| *p);
             bus.emit(SimEvent::new(
                 EventKind::AvatarKilled,
                 tick,
-                serde_json::json!({ "attacker": att_id, "victim": vic_id }),
+                serde_json::json!({
+                    "attacker": att_id,
+                    "victim":   vic_id,
+                    "x": vic_pos.as_ref().map(|p| p.x).unwrap_or(0),
+                    "y": vic_pos.as_ref().map(|p| p.y).unwrap_or(0),
+                }),
             ));
 
             // Nearby entities remember the death
-            let vic_pos = ecs.get::<&Position>(victim).map(|p| *p);
-            if let Some(vp) = vic_pos {
+            if let Ok(vp) = vic_pos {
                 let nearby: Vec<hecs::Entity> = ecs
                     .query::<&Position>()
                     .iter()
@@ -228,10 +233,9 @@ impl ConflictSystem {
             if avg_agg < 0.5 || self.rng.gen::<f32>() > RAID_PROB { continue; }
 
             // Pick a rival group
-            let rival_id = *group_ids.iter()
-                .filter(|&&id| id != aggressor_id)
-                .collect::<Vec<_>>()
-                [self.rng.gen_range(0..group_ids.len() - 1)];
+            let rivals: Vec<u64> = group_ids.iter().copied().filter(|&id| id != aggressor_id).collect();
+            if rivals.is_empty() { continue; }
+            let rival_id = rivals[self.rng.gen_range(0..rivals.len())];
 
             let rival_members = match group_sys.groups.get(&rival_id) {
                 Some(g) => g.members.clone(),

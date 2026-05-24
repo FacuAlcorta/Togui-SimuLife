@@ -4,11 +4,11 @@ use axum::{
     extract::{State, WebSocketUpgrade},
     extract::ws::{WebSocket, Message},
     response::{IntoResponse, Json},
-    http::StatusCode,
 };
 use std::sync::Arc;
 use tokio::sync::{RwLock, broadcast};
 use serde::{Deserialize, Serialize};
+use tower_http::cors::{CorsLayer, Any};
 use crate::core::events::SimEvent;
 
 /// Shared state accessible from API handlers.
@@ -16,6 +16,19 @@ use crate::core::events::SimEvent;
 pub struct ApiState {
     pub world_state: Arc<RwLock<WorldSnapshot>>,
     pub event_tx: broadcast::Sender<SimEvent>,
+    pub world_map: Arc<WorldMapResponse>,
+}
+
+/// Static world terrain data (sent once, never changes).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct WorldMapResponse {
+    pub width: u32,
+    pub height: u32,
+    /// base64-encoded Vec<u8>: biome per tile, row-major (y*width+x)
+    /// 0=Mountain, 1=Forest, 2=River, 3=Plains, 4=Desert
+    pub biomes: String,
+    /// base64-encoded Vec<u8>: elevation per tile scaled 0-255
+    pub elevations: String,
 }
 
 /// Point-in-time snapshot of the simulation for the API.
@@ -65,15 +78,20 @@ pub struct EventSummary {
 }
 
 pub fn build_router(state: ApiState) -> Router {
+    let cors = CorsLayer::new()
+        .allow_origin(Any)
+        .allow_methods(Any)
+        .allow_headers(Any);
+
     Router::new()
-        // Public read-only endpoints
         .route("/api/state",   get(get_state))
         .route("/api/avatars", get(get_avatars))
         .route("/api/groups",  get(get_groups))
         .route("/api/events",  get(get_events))
+        .route("/api/world",   get(get_world))
         .route("/ws/live",     get(ws_handler))
-        // Health check
         .route("/health",      get(health))
+        .layer(cors)
         .with_state(state)
 }
 
@@ -94,17 +112,21 @@ async fn get_state(State(state): State<ApiState>) -> impl IntoResponse {
 
 async fn get_avatars(State(state): State<ApiState>) -> impl IntoResponse {
     let snapshot = state.world_state.read().await;
-    Json(&snapshot.avatars)
+    Json(snapshot.avatars.clone())
 }
 
 async fn get_groups(State(state): State<ApiState>) -> impl IntoResponse {
     let snapshot = state.world_state.read().await;
-    Json(&snapshot.groups)
+    Json(snapshot.groups.clone())
 }
 
 async fn get_events(State(state): State<ApiState>) -> impl IntoResponse {
     let snapshot = state.world_state.read().await;
-    Json(&snapshot.recent_events)
+    Json(snapshot.recent_events.clone())
+}
+
+async fn get_world(State(state): State<ApiState>) -> impl IntoResponse {
+    Json(state.world_map.as_ref().clone())
 }
 
 async fn ws_handler(
@@ -117,7 +139,6 @@ async fn ws_handler(
 async fn handle_ws(mut socket: WebSocket, state: ApiState) {
     let mut rx = state.event_tx.subscribe();
 
-    // Send initial full snapshot
     {
         let snapshot = state.world_state.read().await;
         if let Ok(json) = serde_json::to_string(&*snapshot) {
@@ -127,7 +148,6 @@ async fn handle_ws(mut socket: WebSocket, state: ApiState) {
         }
     }
 
-    // Stream events
     loop {
         match rx.recv().await {
             Ok(event) => {
@@ -143,7 +163,6 @@ async fn handle_ws(mut socket: WebSocket, state: ApiState) {
                 }
             }
             Err(broadcast::error::RecvError::Lagged(_)) => {
-                // Client too slow — send snapshot refresh
                 let snapshot = state.world_state.read().await;
                 if let Ok(json) = serde_json::to_string(&*snapshot) {
                     let _ = socket.send(Message::Text(json)).await;

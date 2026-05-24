@@ -149,7 +149,14 @@ impl AvatarFactory {
         let personality = self.random_personality();
         let life_goal = self.random_life_goal();
 
-        world.spawn((
+        let skills = Skills {
+            hunting: self.rng.gen_range(0.05..0.4),
+            farming: self.rng.gen_range(0.05..0.4),
+            crafting: self.rng.gen_range(0.0..0.3),
+            combat: self.rng.gen_range(0.05..0.3),
+            ..Default::default()
+        };
+        let e = world.spawn((
             Identity { name, age, life_stage: LifeStage::Adult, sex, generation: 0 },
             Position { x, y },
             Health::default(),
@@ -159,21 +166,16 @@ impl AvatarFactory {
             personality,
             Values::default(),
             Goal { life_goal, current_action: None },
-            Skills {
-                hunting: self.rng.gen_range(0.05..0.4),
-                farming: self.rng.gen_range(0.05..0.4),
-                crafting: self.rng.gen_range(0.0..0.3),
-                combat: self.rng.gen_range(0.05..0.3),
-                ..Default::default()
-            },
+            skills,
             Inventory::new(20.0),
             Memory::default(),
             Relationships::default(),
             Beliefs::default(),
             GroupMembership::default(),
-            Genetics::default(),
-            LodComponent { level: LodLevel::Full, last_full_update: 0 },
-        ))
+        ));
+        world.insert_one(e, Genetics::default()).unwrap();
+        world.insert_one(e, LodComponent { level: LodLevel::Full, last_full_update: 0 }).unwrap();
+        e
     }
 
     /// Create a child from two parents.
@@ -193,7 +195,7 @@ impl AvatarFactory {
         let personality = self.inherit_personality(p1_pers, p2_pers);
         let life_goal = self.random_life_goal();
 
-        world.spawn((
+        let e = world.spawn((
             Identity { name, age: 0.0, life_stage: LifeStage::Infant, sex, generation },
             Position { x, y },
             Health::default(),
@@ -209,12 +211,9 @@ impl AvatarFactory {
             Relationships::default(),
             Beliefs::default(),
             GroupMembership::default(),
-            Genetics {
-                parent_a: Some(parent_a_id),
-                parent_b: Some(parent_b_id),
-                generation,
-            },
-            LodComponent { level: LodLevel::Full, last_full_update: 0 },
-        ))
+        ));
+        world.insert_one(e, Genetics { parent_a: Some(parent_a_id), parent_b: Some(parent_b_id), generation }).unwrap();
+        world.insert_one(e, LodComponent { level: LodLevel::Full, last_full_update: 0 }).unwrap();
+        e
     }
 }

@@ -1,37 +1,14 @@
-use rusqlite::{Connection, params};
+use sled::Db;
 use crate::core::events::SimEvent;
 
 pub struct Database {
-    conn: Connection,
+    db: Db,
 }
 
 impl Database {
     pub fn open(path: &str) -> anyhow::Result<Self> {
-        let conn = Connection::open(path)?;
-        let db = Self { conn };
-        db.init_schema()?;
-        Ok(db)
-    }
-
-    fn init_schema(&self) -> anyhow::Result<()> {
-        self.conn.execute_batch("
-            CREATE TABLE IF NOT EXISTS snapshots (
-                tick        INTEGER PRIMARY KEY,
-                alive       INTEGER,
-                groups      INTEGER,
-                season      TEXT,
-                timestamp   TEXT DEFAULT (datetime('now'))
-            );
-            CREATE TABLE IF NOT EXISTS events_log (
-                id          INTEGER PRIMARY KEY AUTOINCREMENT,
-                tick        INTEGER NOT NULL,
-                event_type  TEXT NOT NULL,
-                data        TEXT NOT NULL
-            );
-            CREATE INDEX IF NOT EXISTS idx_events_tick ON events_log(tick);
-            CREATE INDEX IF NOT EXISTS idx_events_type ON events_log(event_type);
-        ")?;
-        Ok(())
+        let db = sled::open(path)?;
+        Ok(Self { db })
     }
 
     pub fn save_snapshot(
@@ -41,51 +18,65 @@ impl Database {
         groups: usize,
         season: &str,
     ) -> anyhow::Result<()> {
-        self.conn.execute(
-            "INSERT OR REPLACE INTO snapshots (tick, alive, groups, season) VALUES (?1, ?2, ?3, ?4)",
-            params![tick as i64, alive as i64, groups as i64, season],
-        )?;
+        let tree = self.db.open_tree("snapshots")?;
+        let val = serde_json::to_vec(&serde_json::json!({
+            "alive": alive,
+            "groups": groups,
+            "season": season,
+        }))?;
+        tree.insert(tick.to_be_bytes(), val)?;
         Ok(())
     }
 
     pub fn log_event(&self, event: &SimEvent) -> anyhow::Result<()> {
-        self.conn.execute(
-            "INSERT INTO events_log (tick, event_type, data) VALUES (?1, ?2, ?3)",
-            params![
-                event.tick as i64,
-                format!("{:?}", event.kind),
-                event.data.to_string()
-            ],
-        )?;
+        let tree = self.db.open_tree("events")?;
+        let id = self.db.generate_id()?;
+        let val = serde_json::to_vec(&serde_json::json!({
+            "tick": event.tick,
+            "event_type": format!("{:?}", event.kind),
+            "data": event.data,
+        }))?;
+        tree.insert(id.to_be_bytes(), val)?;
         Ok(())
     }
 
+    #[allow(dead_code)]
     pub fn get_recent_events(&self, limit: usize) -> anyhow::Result<Vec<(u64, String, String)>> {
-        let mut stmt = self.conn.prepare(
-            "SELECT tick, event_type, data FROM events_log ORDER BY tick DESC LIMIT ?1"
-        )?;
-        let rows = stmt.query_map(params![limit as i64], |row| {
-            Ok((
-                row.get::<_, i64>(0)? as u64,
-                row.get::<_, String>(1)?,
-                row.get::<_, String>(2)?,
-            ))
-        })?;
-        Ok(rows.filter_map(|r| r.ok()).collect())
+        let tree = self.db.open_tree("events")?;
+        let results = tree
+            .iter()
+            .rev()
+            .take(limit)
+            .filter_map(|r| r.ok())
+            .filter_map(|(_, v)| {
+                let val: serde_json::Value = serde_json::from_slice(&v).ok()?;
+                Some((
+                    val["tick"].as_u64()?,
+                    val["event_type"].as_str()?.to_string(),
+                    val["data"].to_string(),
+                ))
+            })
+            .collect();
+        Ok(results)
     }
 
+    #[allow(dead_code)]
     pub fn get_snapshots(&self) -> anyhow::Result<Vec<(u64, usize, usize, String)>> {
-        let mut stmt = self.conn.prepare(
-            "SELECT tick, alive, groups, season FROM snapshots ORDER BY tick ASC"
-        )?;
-        let rows = stmt.query_map([], |row| {
-            Ok((
-                row.get::<_, i64>(0)? as u64,
-                row.get::<_, i64>(1)? as usize,
-                row.get::<_, i64>(2)? as usize,
-                row.get::<_, String>(3)?,
-            ))
-        })?;
-        Ok(rows.filter_map(|r| r.ok()).collect())
+        let tree = self.db.open_tree("snapshots")?;
+        let results = tree
+            .iter()
+            .filter_map(|r| r.ok())
+            .filter_map(|(k, v)| {
+                let tick = u64::from_be_bytes(k.as_ref().try_into().ok()?);
+                let val: serde_json::Value = serde_json::from_slice(&v).ok()?;
+                Some((
+                    tick,
+                    val["alive"].as_u64()? as usize,
+                    val["groups"].as_u64()? as usize,
+                    val["season"].as_str()?.to_string(),
+                ))
+            })
+            .collect();
+        Ok(results)
     }
 }

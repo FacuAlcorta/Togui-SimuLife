@@ -3,7 +3,7 @@ use crate::core::config::LodConfig;
 use crate::entities::components::*;
 
 /// Promotes/demotes avatars between LOD levels based on activity and health.
-pub fn run(ecs: &mut World, cfg: &LodConfig, tick: u64) {
+pub fn run(ecs: &mut World, _cfg: &LodConfig, tick: u64) {
     if tick % 50 != 0 {
         return; // Only rebalance every 50 ticks
     }

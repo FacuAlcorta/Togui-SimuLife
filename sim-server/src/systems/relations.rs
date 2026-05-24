@@ -2,11 +2,12 @@ use hecs::World;
 use crate::core::events::{EventBus, EventKind, SimEvent};
 use crate::entities::components::*;
 
+#[allow(dead_code)]
 const FRIENDSHIP_GROW: f32 = 0.03;
 const RESENTMENT_GROW: f32 = 0.05;
 const DECAY_RATE: f32 = 0.0002;
 
-pub fn run(ecs: &mut World, bus: &mut EventBus, tick: u64) {
+pub fn run(ecs: &mut World, _bus: &mut EventBus, tick: u64) {
     // Decay all relationships slightly each tick
     if tick % 20 != 0 {
         return;
@@ -73,7 +74,7 @@ pub fn record_attack(
     victim: hecs::Entity,
 ) {
     let att_id = entity_to_u64(attacker);
-    let vic_id = entity_to_u64(victim);
+    let _vic_id = entity_to_u64(victim);
 
     if let Ok(mut rels) = ecs.get::<&mut Relationships>(victim) {
         let link = rels.links.entry(att_id).or_insert_with(|| RelationLink {

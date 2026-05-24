@@ -62,7 +62,7 @@ impl CultureSystem {
         }
     }
 
-    fn seed_beliefs(&mut self, ecs: &mut World, tick: u64) {
+    fn seed_beliefs(&mut self, ecs: &mut World, _tick: u64) {
         let entities: Vec<hecs::Entity> = ecs
             .query::<(&Identity, &Beliefs)>()
             .iter()
@@ -112,7 +112,7 @@ impl CultureSystem {
                     if e == entity || id.life_stage == LifeStage::Dead { return None; }
                     let dist = (p.x - pos.x).abs() + (p.y - pos.y).abs();
                     if dist <= SPREAD_RADIUS {
-                        Some((e, (pers.empathy + pers.gregariousness) / 2.0))
+                        Some((e, (pers.curiosity + pers.gregariousness) / 2.0))
                     } else {
                         None
                     }
@@ -184,7 +184,7 @@ impl CultureSystem {
 
                 // Boost belief in nearby avatars (communal effect)
                 let pos = ecs.get::<&Position>(entity).map(|p| *p);
-                if let Some(pos) = pos {
+                if let Ok(pos) = pos {
                     let nearby: Vec<hecs::Entity> = ecs
                         .query::<(&Position, &Identity)>()
                         .iter()
@@ -246,7 +246,7 @@ impl CultureSystem {
 
     fn generate_myths(
         &mut self,
-        ecs: &World,
+        _ecs: &World,
         bus: &mut EventBus,
         group_sys: &GroupSystem,
         tick: u64,

@@ -43,7 +43,7 @@ pub fn run(
 
     for entity in entities {
         // --- Accumulate needs ---
-        if let Ok(needs) = ecs.get::<&mut Needs>(entity) {
+        if let Ok(mut needs) = ecs.get::<&mut Needs>(entity) {
             needs.hunger = (needs.hunger + HUNGER_RATE * need_mult).min(1.0);
             needs.thirst = (needs.thirst + THIRST_RATE * need_mult).min(1.0);
             needs.sleep = (needs.sleep + SLEEP_RATE).min(1.0);
@@ -58,7 +58,7 @@ pub fn run(
             (needs.hunger, needs.thirst)
         };
 
-        if let Ok(health) = ecs.get::<&mut Health>(entity) {
+        if let Ok(mut health) = ecs.get::<&mut Health>(entity) {
             if hunger >= CRITICAL {
                 health.hp -= HP_DAMAGE_HUNGER;
                 bus.emit(SimEvent::new(
@@ -84,11 +84,11 @@ pub fn run(
         // --- Auto-consume food from inventory ---
         let hunger = ecs.get::<&Needs>(entity).map(|n| n.hunger).unwrap_or(0.0);
         if hunger > 0.5 {
-            if let Ok(inv) = ecs.get::<&mut Inventory>(entity) {
+            if let Ok(mut inv) = ecs.get::<&mut Inventory>(entity) {
                 if inv.food > 0.0 {
                     let consumed = inv.food.min(0.5);
                     inv.food -= consumed;
-                    if let Ok(needs) = ecs.get::<&mut Needs>(entity) {
+                    if let Ok(mut needs) = ecs.get::<&mut Needs>(entity) {
                         needs.hunger = (needs.hunger - consumed * 0.6).max(0.0);
                     }
                     bus.emit(SimEvent::new(
@@ -104,14 +104,14 @@ pub fn run(
         let thirst = ecs.get::<&Needs>(entity).map(|n| n.thirst).unwrap_or(0.0);
         if thirst > 0.4 {
             let pos = ecs.get::<&Position>(entity).map(|p| (p.x, p.y));
-            if let Some((x, y)) = pos {
+            if let Ok((x, y)) = pos {
                 if let Some(tile_e) = world_map.get_tile(x, y) {
                     let has_water = ecs
                         .get::<&TileData>(tile_e)
                         .map(|t| t.water_access)
                         .unwrap_or(false);
                     if has_water {
-                        if let Ok(needs) = ecs.get::<&mut Needs>(entity) {
+                        if let Ok(mut needs) = ecs.get::<&mut Needs>(entity) {
                             needs.thirst = (needs.thirst - 0.5).max(0.0);
                         }
                     }
@@ -124,7 +124,7 @@ pub fn run(
         if hour_of_day < 8 {
             let sleep = ecs.get::<&Needs>(entity).map(|n| n.sleep).unwrap_or(0.0);
             if sleep > 0.5 {
-                if let Ok(needs) = ecs.get::<&mut Needs>(entity) {
+                if let Ok(mut needs) = ecs.get::<&mut Needs>(entity) {
                     needs.sleep = (needs.sleep - 0.3).max(0.0);
                 }
             }
